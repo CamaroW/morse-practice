@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新闻源测试 - 摩斯电码练习</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .test-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .test-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+        
+        .result {
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+            word-wrap: break-word;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.loading {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .log {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 3px 0;
+        }
+        
+        .log-success { color: #4ec9b0; }
+        .log-warning { color: #dcdcaa; }
+        .log-error { color: #f48771; }
+        
+        .info-box {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        
+        .info-box strong {
+            color: #004085;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 新闻源测试工具</h1>
+        <p class="subtitle">测试各个新闻API的连接状态和返回内容</p>
+        
+        <!-- RSS方案测试 -->
+        <div class="test-section">
+            <h2>📡 方案1: BBC RSS（推荐，默认启用）</h2>
+            <div id="rssStatus" class="status loading">测试中...</div>
+            <div class="result" id="rssResult">等待测试...</div>
+        </div>
+        
+        <!-- NewsAPI测试 -->
+        <div class="test-section">
+            <h2>🔑 方案2: NewsAPI（需要API密钥）</h2>
+            <div id="newsapiStatus" class="status loading">测试中...</div>
+            <div class="result" id="newsapiResult">等待测试...</div>
+        </div>
+        
+        <!-- 综合测试 -->
+        <div class="test-section">
+            <h2>🎯 今日实际使用的内容</h2>
+            <div id="actualStatus" class="status loading">加载中...</div>
+            <div class="result" id="actualResult">等待加载...</div>
+        </div>
+        
+        <!-- 控制台日志 -->
+        <div class="test-section">
+            <h2>📝 详细日志</h2>
+            <div class="log" id="logArea"></div>
+        </div>
+        
+        <button onclick="runTests()">🔄 重新测试</button>
+        
+        <div class="info-box">
+            <strong>💡 提示：</strong><br>
+            • BBC RSS方案无需配置，开箱即用<br>
+            • NewsAPI需要在 app.js 中配置API密钥<br>
+            • 如果所有API都失败，会自动使用备用内容池<br>
+            • 打开浏览器控制台（F12）可以看到更多技术细节
+        </div>
+    </div>
+    
+    <script>
+        const logs = [];
+        
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            logs.push({ timestamp, message, type });
+            updateLogDisplay();
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+        
+        function updateLogDisplay() {
+            const logArea = document.getElementById('logArea');
+            logArea.innerHTML = logs.map(log => 
+                `<div class="log-entry log-${log.type}">[${log.timestamp}] ${log.message}</div>`
+            ).reverse().join('');
+        }
+        
+        // 测试BBC RSS
+        async function testRSS() {
+            addLog('开始测试BBC RSS...', 'info');
+            try {
+                const rssUrl = 'https://feeds.bbci.co.uk/news/world/rss.xml';
+                const response = await fetch(
+                    `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`
+                );
+                const data = await response.json();
+                
+                if (data.status === 'ok' && data.items && data.items.length > 0) {
+                    const title = data.items[0].title.replace(/<[^>]*>/g, '');
+                    document.getElementById('rssStatus').className = 'status success';
+                    document.getElementById('rssStatus').textContent = '✅ 连接成功';
+                    document.getElementById('rssResult').innerHTML = 
+                        `<strong>最新标题：</strong><br>${title}<br><br>` +
+                        `<strong>共获取 ${data.items.length} 条新闻</strong>`;
+                    addLog(`RSS成功：获取到 ${data.items.length} 条新闻`, 'success');
+                    return true;
+                } else {
+                    throw new Error('RSS返回数据格式异常');
+                }
+            } catch (error) {
+                document.getElementById('rssStatus').className = 'status error';
+                document.getElementById('rssStatus').textContent = '❌ 连接失败';
+                document.getElementById('rssResult').textContent = `错误: ${error.message}`;
+                addLog(`RSS失败: ${error.message}`, 'error');
+                return false;
+            }
+        }
+        
+        // 测试NewsAPI
+        async function testNewsAPI() {
+            addLog('开始测试NewsAPI...', 'info');
+            try {
+                // 这里检测是否配置了API密钥
+                const apiKey = 'YOUR_API_KEY_HERE'; // 从app.js读取
+                
+                if (apiKey === 'YOUR_API_KEY_HERE') {
+                    document.getElementById('newsapiStatus').className = 'status warning';
+                    document.getElementById('newsapiStatus').textContent = '⚠️ 未配置';
+                    document.getElementById('newsapiResult').innerHTML = 
+                        '未配置API密钥<br><br>' +
+                        '<strong>如何配置：</strong><br>' +
+                        '1. 访问 <a href="https://newsapi.org/" target="_blank">newsapi.org</a> 注册<br>' +
+                        '2. 获取免费API密钥<br>' +
+                        '3. 在 app.js 中填入密钥';
+                    addLog('NewsAPI未配置（这是正常的）', 'warning');
+                    return false;
+                }
+                
+                const response = await fetch(
+                    `https://newsapi.org/v2/top-headlines?sources=bbc-news&apiKey=${apiKey}`
+                );
+                const data = await response.json();
+                
+                if (data.articles && data.articles.length > 0) {
+                    document.getElementById('newsapiStatus').className = 'status success';
+                    document.getElementById('newsapiStatus').textContent = '✅ 连接成功';
+                    document.getElementById('newsapiResult').innerHTML = 
+                        `<strong>最新标题：</strong><br>${data.articles[0].title}<br><br>` +
+                        `<strong>共获取 ${data.articles.length} 条新闻</strong>`;
+                    addLog(`NewsAPI成功：获取到 ${data.articles.length} 条新闻`, 'success');
+                    return true;
+                } else {
+                    throw new Error('NewsAPI返回数据异常');
+                }
+            } catch (error) {
+                document.getElementById('newsapiStatus').className = 'status error';
+                document.getElementById('newsapiStatus').textContent = '❌ 连接失败';
+                document.getElementById('newsapiResult').textContent = `错误: ${error.message}`;
+                addLog(`NewsAPI失败: ${error.message}`, 'error');
+                return false;
+            }
+        }
+        
+        // 测试实际使用的内容（模拟app.js的逻辑）
+        async function testActualContent() {
+            addLog('加载今日实际内容...', 'info');
+            try {
+                // RSS方案
+                const rssUrl = 'https://feeds.bbci.co.uk/news/world/rss.xml';
+                const response = await fetch(
+                    `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`
+                );
+                const data = await response.json();
+                
+                if (data.status === 'ok' && data.items && data.items.length > 0) {
+                    const today = new Date();
+                    const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
+                    const index = dayOfYear % data.items.length;
+                    const content = data.items[index].title.replace(/<[^>]*>/g, '');
+                    
+                    document.getElementById('actualStatus').className = 'status success';
+                    document.getElementById('actualStatus').textContent = '✅ 来源：BBC RSS';
+                    document.getElementById('actualResult').innerHTML = 
+                        `<strong>今日练习内容：</strong><br>${content}<br><br>` +
+                        `<small>（每天基于日期从新闻列表中选择，确保每天内容不同）</small>`;
+                    addLog(`实际内容加载成功（BBC RSS）`, 'success');
+                    return;
+                }
+            } catch (error) {
+                addLog(`加载失败，使用备用内容`, 'warning');
+            }
+            
+            // 备用内容
+            const dailyHeadlines = [
+                "Scientists discover new method to combat climate change",
+                "Technology breakthrough enables faster internet speeds",
+                "Global leaders meet to discuss economic cooperation"
+            ];
+            const today = new Date();
+            const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
+            const content = dailyHeadlines[dayOfYear % dailyHeadlines.length];
+            
+            document.getElementById('actualStatus').className = 'status warning';
+            document.getElementById('actualStatus').textContent = '⚠️ 来源：备用内容池';
+            document.getElementById('actualResult').innerHTML = 
+                `<strong>今日练习内容：</strong><br>${content}<br><br>` +
+                `<small>（API暂时不可用，使用备用内容）</small>`;
+        }
+        
+        // 运行所有测试
+        async function runTests() {
+            logs.length = 0;
+            addLog('=== 开始测试 ===', 'info');
+            
+            await testRSS();
+            await testNewsAPI();
+            await testActualContent();
+            
+            addLog('=== 测试完成 ===', 'info');
+        }
+        
+        // 页面加载时自动运行测试
+        window.onload = runTests;
+    </script>
+</body>
+</html>

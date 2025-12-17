@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摩斯电码每日练习</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📡 摩斯电码每日练习</h1>
+            <p class="date-display" id="dateDisplay"></p>
+        </header>
+
+        <!-- 主菜单 -->
+        <div id="mainMenu" class="main-menu">
+            <!-- 当前题目显示 -->
+            <div id="currentNews" class="current-news-display">
+                <h3>📰 当前题目</h3>
+                <div class="news-title" id="newsTitle">加载中...</div>
+                <div class="news-meta">
+                    <span class="news-timestamp" id="newsTimestampDisplay"></span>
+                    <a href="#" id="newsLink" class="news-link-main" target="_blank" style="display:none;">🔗 查看原文</a>
+                </div>
+                <div class="news-actions">
+                    <button class="btn-next-question" onclick="loadNextQuestion()">⏭️ 下一题</button>
+                    <button class="btn-progress-tracker" onclick="showProgressTracker()">
+                        <span class="progress-icon-left" id="progressIconLeft">📊</span>
+                        <span class="progress-text">进度追踪</span>
+                        <span class="progress-icon-right" id="progressIconRight">📊</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="mode-selection">
+                <div class="mode-card" onclick="startPractice('letterToMorse')">
+                    <div class="mode-icon">⌨️</div>
+                    <h2>字母转摩斯</h2>
+                    <p>输入摩斯电码</p>
+                    <button class="start-btn">开始练习</button>
+                </div>
+                <div class="mode-card" onclick="startPractice('morseToLetter')">
+                    <div class="mode-icon">🔤</div>
+                    <h2>摩斯转字母</h2>
+                    <p>输入对应字母</p>
+                    <button class="start-btn">开始练习</button>
+                </div>
+            </div>
+            <button class="dictionary-btn" onclick="showDictionary()">📖 查看摩斯电码对照表</button>
+        </div>
+
+        <!-- 设置面板 -->
+        <div id="settingsPanel" class="settings-panel hidden">
+            <h2>练习设置</h2>
+            
+            <div class="setting-group">
+                <label>难度选择：</label>
+                <select id="difficultySelect">
+                    <option value="lettersOnly">只有字母（无标点符号）</option>
+                    <option value="all">所有内容（含标点符号）</option>
+                </select>
+            </div>
+
+            <div class="setting-group">
+                <label>检测模式：</label>
+                <select id="checkModeSelect">
+                    <option value="highlight">实时高亮（在原文标色）</option>
+                    <option value="realtime">实时显示答案（适合初学者）</option>
+                    <option value="submit">统一报告</option>
+                </select>
+            </div>
+
+            <div class="setting-group">
+                <label>单词间隔符：</label>
+                <select id="wordSeparatorSelect">
+                    <option value=" / ">空格 / 空格</option>
+                    <option value="   ">三个空格</option>
+                </select>
+            </div>
+
+            <div class="setting-group" id="keyMappingGroup">
+                <label>键盘映射设置：</label>
+                <div class="key-mapping">
+                    <div class="mapping-item">
+                        <span>点（.）对应按键：</span>
+                        <input type="text" id="dotKeys" value=".gfdsa" maxlength="10">
+                    </div>
+                    <div class="mapping-item">
+                        <span>划（-）对应按键：</span>
+                        <input type="text" id="dashKeys" value="-hjkl;" maxlength="10">
+                    </div>
+                    <p class="hint">提示：输入多个字母，任意按下其中一个都会输入对应符号。无论选择哪种间隔符，都可以用斜杠"/"和空格键输入</p>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="confirmSettings()">确认开始</button>
+                <button class="btn btn-secondary" onclick="backToMenu()">返回</button>
+            </div>
+        </div>
+
+        <!-- 练习区域 -->
+        <div id="practiceArea" class="practice-area hidden">
+            <div class="practice-header">
+                <button class="btn btn-small" onclick="backToMenu()">← 返回主菜单</button>
+                <div class="progress-info">
+                    <span>进度: <span id="progressText">0/0</span></span>
+                    <span>正确率: <span id="accuracyText">0%</span></span>
+                </div>
+            </div>
+
+            <div class="content-display">
+                <h3>今日内容：</h3>
+                <div id="sourceText" class="source-text"></div>
+            </div>
+
+            <div class="input-area">
+                <h3 id="inputLabel">你的输入：</h3>
+                <textarea id="userInput" class="user-input" rows="4"></textarea>
+                <div id="realtimeFeedback" class="realtime-feedback"></div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="submitAnswer()">提交答案</button>
+                <button class="btn btn-secondary" onclick="clearInput()">清空</button>
+                <button class="btn btn-info" onclick="showDictionary()">查看对照表</button>
+            </div>
+        </div>
+
+        <!-- 结果面板 -->
+        <div id="resultPanel" class="result-panel hidden">
+            <h2>练习结果</h2>
+            <div id="resultContent" class="result-content"></div>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="tryOtherMode()">继续练习</button>
+                <button class="btn btn-secondary" onclick="backToMenu()">返回主菜单</button>
+            </div>
+        </div>
+
+        <!-- 摩斯电码对照表 -->
+        <div id="dictionaryModal" class="modal hidden">
+            <div class="modal-content">
+                <span class="close" onclick="closeDictionary()">&times;</span>
+                <h2>摩斯电码对照表</h2>
+                <div id="dictionaryContent" class="dictionary-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="morse.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

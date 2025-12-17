@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>检测模式对比 - 摩斯电码练习</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .intro {
+            background: #e7f3ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .mode-card {
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+        
+        .mode-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+            transform: translateY(-5px);
+        }
+        
+        .mode-card.recommended {
+            border-color: #28a745;
+            background: #f0fff4;
+        }
+        
+        .mode-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .mode-icon {
+            font-size: 2rem;
+        }
+        
+        .mode-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 5px;
+        }
+        
+        .badge-recommended {
+            background: #28a745;
+            color: white;
+        }
+        
+        .badge-beginner {
+            background: #ffc107;
+            color: #333;
+        }
+        
+        .mode-description {
+            color: #666;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+        
+        .example {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .example-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+        
+        .demo-text {
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            margin-bottom: 8px;
+        }
+        
+        .highlight-correct {
+            background: #d4edda;
+            color: #155724;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+        
+        .highlight-error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+        
+        .highlight-pending {
+            background: #fff3cd;
+            color: #856404;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        
+        .pros-cons {
+            margin-top: 15px;
+        }
+        
+        .pros, .cons {
+            margin-bottom: 10px;
+        }
+        
+        .pros h4 {
+            color: #28a745;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+        
+        .cons h4 {
+            color: #dc3545;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+        
+        .pros ul, .cons ul {
+            padding-left: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .pros li {
+            color: #155724;
+            margin-bottom: 3px;
+        }
+        
+        .cons li {
+            color: #721c24;
+            margin-bottom: 3px;
+        }
+        
+        .suitable-for {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+        
+        .suitable-for strong {
+            color: #856404;
+        }
+        
+        .cta-section {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            color: white;
+        }
+        
+        .cta-section h2 {
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: white;
+            color: #667eea;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255,255,255,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 三种检测模式对比</h1>
+        
+        <div class="intro">
+            <strong>💡 选择适合你的模式：</strong>
+            <p style="margin-top: 10px;">不同的检测模式适合不同水平的学习者。初学者可以选择"实时显示答案"边学边练，进阶用户推荐"实时高亮"模式挑战自己！</p>
+        </div>
+        
+        <div class="comparison-grid">
+            <!-- 模式1: 实时高亮 -->
+            <div class="mode-card recommended">
+                <div class="mode-header">
+                    <span class="mode-icon">🎯</span>
+                    <div>
+                        <span class="mode-title">实时高亮</span>
+                        <span class="badge badge-recommended">推荐</span>
+                    </div>
+                </div>
+                
+                <p class="mode-description">
+                    在原文上直接标色显示对错，<strong>不显示答案</strong>。需要自己思考每个字符对应的摩斯码。
+                </p>
+                
+                <div class="example">
+                    <div class="example-title">📝 示例（字母转摩斯）:</div>
+                    <div class="demo-text">
+                        <strong>原文:</strong> <span class="highlight-correct">H</span><span class="highlight-correct">E</span><span class="highlight-error">L</span>LO
+                    </div>
+                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                        ✓ 你已正确输入H和E的摩斯码<br>
+                        ✗ L的摩斯码输入错误<br>
+                        ⚪ 后面的还未输入
+                    </div>
+                </div>
+                
+                <div class="pros-cons">
+                    <div class="pros">
+                        <h4>✅ 优点:</h4>
+                        <ul>
+                            <li>真正考验记忆力</li>
+                            <li>实时反馈，及时纠错</li>
+                            <li>不会养成依赖答案的习惯</li>
+                        </ul>
+                    </div>
+                    <div class="cons">
+                        <h4>❌ 缺点:</h4>
+                        <ul>
+                            <li>对初学者可能有挑战</li>
+                            <li>需要熟悉基本摩斯码</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="suitable-for">
+                    <strong>👥 适合：</strong>进阶用户、想要挑战的学习者
+                </div>
+            </div>
+            
+            <!-- 模式2: 实时显示答案 -->
+            <div class="mode-card">
+                <div class="mode-header">
+                    <span class="mode-icon">📚</span>
+                    <div>
+                        <span class="mode-title">实时显示答案</span>
+                        <span class="badge badge-beginner">初学者友好</span>
+                    </div>
+                </div>
+                
+                <p class="mode-description">
+                    在下方显示完整答案对比，<strong>包括未输入的部分</strong>。可以边看边学习。
+                </p>
+                
+                <div class="example">
+                    <div class="example-title">📝 示例（字母转摩斯）:</div>
+                    <div class="demo-text">
+                        <strong>原文:</strong> HELLO
+                    </div>
+                    <div class="demo-text" style="margin-top: 10px;">
+                        <strong>答案:</strong><br>
+                        <span class="highlight-correct">.... </span>
+                        <span class="highlight-correct">. </span>
+                        <span class="highlight-error">..-.. </span>
+                        <span class="highlight-pending">..-.. </span>
+                        <span class="highlight-pending">---</span>
+                    </div>
+                    <div style="font-size: 0.85rem; color: #666; margin-top: 5px;">
+                        ✓ 绿色：已正确输入<br>
+                        ✗ 红色：输入错误<br>
+                        ⚪ 黄色：显示正确答案但你还未输入
+                    </div>
+                </div>
+                
+                <div class="pros-cons">
+                    <div class="pros">
+                        <h4>✅ 优点:</h4>
+                        <ul>
+                            <li>适合初学者</li>
+                            <li>可以边看边学习</li>
+                            <li>清楚看到完整答案</li>
+                        </ul>
+                    </div>
+                    <div class="cons">
+                        <h4>❌ 缺点:</h4>
+                        <ul>
+                            <li>容易养成依赖答案的习惯</li>
+                            <li>相当于对照抄写</li>
+                            <li>记忆效果较弱</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="suitable-for">
+                    <strong>👥 适合：</strong>完全的初学者、想要熟悉摩斯码的用户
+                </div>
+            </div>
+            
+            <!-- 模式3: 统一报告 -->
+            <div class="mode-card">
+                <div class="mode-header">
+                    <span class="mode-icon">📝</span>
+                    <div>
+                        <span class="mode-title">统一报告</span>
+                    </div>
+                </div>
+                
+                <p class="mode-description">
+                    输入过程中<strong>不显示任何提示</strong>，完成后统一显示结果。适合自我测试。
+                </p>
+                
+                <div class="example">
+                    <div class="example-title">📝 示例（字母转摩斯）:</div>
+                    <div class="demo-text">
+                        <strong>原文:</strong> HELLO
+                    </div>
+                    <div class="demo-text" style="margin-top: 10px;">
+                        <strong>输入时:</strong> （无任何提示）
+                    </div>
+                    <div class="demo-text" style="margin-top: 10px;">
+                        <strong>提交后:</strong><br>
+                        正确率: 85%<br>
+                        详细对比...
+                    </div>
+                </div>
+                
+                <div class="pros-cons">
+                    <div class="pros">
+                        <h4>✅ 优点:</h4>
+                        <ul>
+                            <li>真实考试体验</li>
+                            <li>最考验记忆</li>
+                            <li>适合自我测试</li>
+                        </ul>
+                    </div>
+                    <div class="cons">
+                        <h4>❌ 缺点:</h4>
+                        <ul>
+                            <li>无实时反馈</li>
+                            <li>输错了无法及时发现</li>
+                            <li>学习效率较低</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="suitable-for">
+                    <strong>👥 适合：</strong>熟练用户、想要测试水平的学习者
+                </div>
+            </div>
+        </div>
+        
+        <div class="cta-section">
+            <h2>准备好开始练习了吗？</h2>
+            <a href="index.html" class="btn">🚀 开始练习摩斯电码</a>
+        </div>
+        
+        <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+            <h3 style="color: #333; margin-bottom: 15px;">💡 学习路径推荐</h3>
+            <ol style="padding-left: 25px; line-height: 2;">
+                <li><strong>第1-3天：</strong>使用"实时显示答案"模式，熟悉常用字母的摩斯码</li>
+                <li><strong>第4-7天：</strong>切换到"实时高亮"模式，尝试不看答案</li>
+                <li><strong>第8天后：</strong>挑战"统一报告"模式，测试真实水平</li>
+                <li><strong>进阶：</strong>开启"所有内容"难度，学习标点符号</li>
+            </ol>
+        </div>
+    </div>
+</body>
+</html>
