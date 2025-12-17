@@ -95,6 +95,7 @@ header h1 {
     flex-wrap: wrap;
 }
 
+.btn-prev-question,
 .btn-next-question {
     background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
     color: white;
@@ -107,9 +108,15 @@ header h1 {
     transition: all 0.3s ease;
 }
 
+.btn-prev-question:hover:not(:disabled),
 .btn-next-question:hover {
     transform: translateY(-2px);
     box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+}
+
+.btn-prev-question:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .btn-progress-tracker {
@@ -696,6 +703,10 @@ header h1 {
     font-family: 'Courier New', monospace;
     font-size: 1.2rem;
     line-height: 1.8;
+    word-wrap: break-word;
+    word-break: break-all;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
 }
 
 .feedback-chars span {

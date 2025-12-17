@@ -279,6 +279,7 @@ function selectNewsItem(forceNew = false) {
     
     // 更新主菜单显示
     updateMainMenuNews();
+    updateNavigationButtons();
 }
 
 // 开始练习
@@ -482,33 +483,77 @@ function highlightLettersForMorse() {
             : appState.dailyContent)
         : appState.correctAnswer;
     
-    // 将用户输入的摩斯码按空格分割
-    const userMorseCodes = appState.userAnswer.trim().split(' ').filter(code => code);
-    const correctMorseCodes = appState.correctAnswer.split(' ').filter(code => code);
+    // 根据当前的分隔符设置来分割摩斯码
+    // 注意：需要严格匹配分隔符
+    const separator = appState.wordSeparator;
     
+    // 创建一个正则表达式来分割，但保留分隔符信息
+    // 先按字符级分隔（单个空格），然后识别单词分隔符
+    let userTokens = [];
+    let correctTokens = [];
+    
+    if (separator === ' / ') {
+        // 分隔符是 " / "，先按此分割成单词，再按空格分割成字符
+        const userWords = appState.userAnswer.split(' / ');
+        const correctWords = appState.correctAnswer.split(' / ');
+        
+        for (let i = 0; i < Math.max(userWords.length, correctWords.length); i++) {
+            if (i > 0) userTokens.push('WORD_SEP');
+            if (i > 0) correctTokens.push('WORD_SEP');
+            
+            const userChars = (userWords[i] || '').split(' ').filter(c => c);
+            const correctChars = (correctWords[i] || '').split(' ').filter(c => c);
+            
+            userTokens.push(...userChars);
+            correctTokens.push(...correctChars);
+        }
+    } else {
+        // 分隔符是三个空格，需要严格识别空格数量
+        // 策略：将三个空格替换为特殊标记，然后按单空格分割
+        const userNormalized = appState.userAnswer.replace(/   /g, '###WORD_SEP###');
+        const correctNormalized = appState.correctAnswer.replace(/   /g, '###WORD_SEP###');
+        
+        userTokens = userNormalized.split(' ').map(t => t === '###WORD_SEP###' ? 'WORD_SEP' : t).filter(t => t);
+        correctTokens = correctNormalized.split(' ').map(t => t === '###WORD_SEP###' ? 'WORD_SEP' : t).filter(t => t);
+    }
+    
+    // 构建原文的token对应关系
+    let originalTokens = [];
+    const words = originalText.split(' ');
+    for (let i = 0; i < words.length; i++) {
+        if (i > 0) originalTokens.push('WORD_SEP');
+        for (let char of words[i]) {
+            const morse = morseCode[char.toUpperCase()];
+            if (morse) {
+                originalTokens.push({ char, morse });
+            }
+        }
+    }
+    
+    // 生成HTML
     let html = '';
+    let tokenIndex = 0;
+    
     for (let i = 0; i < originalText.length; i++) {
         const char = originalText[i];
         const charMorse = morseCode[char.toUpperCase()];
         
+        if (char === ' ') {
+            // 空格，对应单词分隔符
+            html += char;
+            tokenIndex++; // 跳过 WORD_SEP token
+            continue;
+        }
+        
         if (!charMorse) {
-            // 不在摩斯码表中的字符（如空格）
             html += char;
             continue;
         }
         
-        // 找到这是第几个有效字符
-        let charIndex = 0;
-        for (let j = 0; j < i; j++) {
-            if (morseCode[originalText[j].toUpperCase()]) {
-                charIndex++;
-            }
-        }
-        
         // 判断用户输入的对应摩斯码是否正确
         let className = '';
-        if (charIndex < userMorseCodes.length) {
-            if (userMorseCodes[charIndex] === correctMorseCodes[charIndex]) {
+        if (tokenIndex < userTokens.length && userTokens[tokenIndex] !== 'WORD_SEP') {
+            if (userTokens[tokenIndex] === correctTokens[tokenIndex]) {
                 className = 'highlight-correct';
             } else {
                 className = 'highlight-error';
@@ -516,6 +561,7 @@ function highlightLettersForMorse() {
         }
         
         html += `<span class="${className}">${escapeHtml(char)}</span>`;
+        tokenIndex++;
     }
     
     sourceTextArea.innerHTML = html;
@@ -635,6 +681,9 @@ function submitAnswer() {
     
     // 显示结果
     showResult(accuracy, comparison);
+    
+    // 立即更新进度按钮（即使在结果页面也更新，这样返回主菜单时就是最新的）
+    updateProgressButton();
 }
 
 // 显示结果
@@ -690,6 +739,38 @@ async function loadNextQuestion() {
     await loadDailyContent(true); // 强制加载新内容
     appState.completedModes = []; // 重置完成状态
     updateMainMenuNews(); // 更新主菜单显示
+    updateNavigationButtons(); // 更新导航按钮状态
+}
+
+// 加载上一题
+async function loadPreviousQuestion() {
+    if (appState.currentNewsIndex <= 0) return;
+    
+    appState.currentNewsIndex = appState.currentNewsIndex - 1;
+    const newsItem = appState.availableNews[appState.currentNewsIndex];
+    appState.dailyContent = newsItem.title;
+    appState.newsUrl = newsItem.url;
+    appState.newsTimestamp = newsItem.timestamp;
+    appState.completedModes = [];
+    
+    updateMainMenuNews();
+    updateNavigationButtons();
+}
+
+// 更新导航按钮状态
+function updateNavigationButtons() {
+    const btnPrev = document.getElementById('btnPrevQuestion');
+    if (btnPrev) {
+        if (appState.currentNewsIndex <= 0) {
+            btnPrev.disabled = true;
+            btnPrev.style.opacity = '0.5';
+            btnPrev.style.cursor = 'not-allowed';
+        } else {
+            btnPrev.disabled = false;
+            btnPrev.style.opacity = '1';
+            btnPrev.style.cursor = 'pointer';
+        }
+    }
 }
 
 // 清空输入
@@ -938,7 +1019,8 @@ function updateMainMenuNews() {
     const linkEl = document.getElementById('newsLink');
     
     if (titleEl && appState.dailyContent) {
-        titleEl.textContent = appState.dailyContent;
+        const newsNumber = appState.currentNewsIndex + 1;
+        titleEl.textContent = `#${newsNumber} ${appState.dailyContent}`;
     }
     
     if (timestampEl && appState.newsTimestamp) {
@@ -972,6 +1054,11 @@ function updateProgressButton() {
     const rightIcon = document.getElementById('progressIconRight');
     
     if (leftIcon) {
+        // 强制重新渲染
+        leftIcon.style.display = 'none';
+        leftIcon.offsetHeight; // 触发重排
+        leftIcon.style.display = '';
+        
         if (completion.letterToMorse) {
             leftIcon.style.color = '#28a745'; // 绿色
             leftIcon.textContent = '✅';
@@ -982,6 +1069,11 @@ function updateProgressButton() {
     }
     
     if (rightIcon) {
+        // 强制重新渲染
+        rightIcon.style.display = 'none';
+        rightIcon.offsetHeight; // 触发重排
+        rightIcon.style.display = '';
+        
         if (completion.morseToLetter) {
             rightIcon.style.color = '#28a745'; // 绿色
             rightIcon.textContent = '✅';
