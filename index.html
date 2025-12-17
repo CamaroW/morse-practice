@@ -72,14 +72,6 @@
                 </select>
             </div>
 
-            <div class="setting-group">
-                <label>单词间隔符：</label>
-                <select id="wordSeparatorSelect">
-                    <option value=" / ">空格 / 空格</option>
-                    <option value="   ">三个空格</option>
-                </select>
-            </div>
-
             <div class="setting-group" id="keyMappingGroup">
                 <label>键盘映射设置：</label>
                 <div class="key-mapping">
@@ -91,7 +83,11 @@
                         <span>划（-）对应按键：</span>
                         <input type="text" id="dashKeys" value="-hjkl;" maxlength="10">
                     </div>
-                    <p class="hint">提示：输入多个字母，任意按下其中一个都会输入对应符号。无论选择哪种间隔符，都可以用斜杠"/"和空格键输入</p>
+                    <div class="mapping-item">
+                        <span>斜杠（/）对应按键：</span>
+                        <input type="text" id="slashKeys" value="/" maxlength="10">
+                    </div>
+                    <p class="hint">提示：输入多个字母，任意按下其中一个都会输入对应符号。空格键始终可用作单个空格</p>
                 </div>
             </div>
 

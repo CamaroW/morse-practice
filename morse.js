@@ -27,7 +27,7 @@ for (let char in morseCode) {
 }
 
 // 将文本转换为摩斯电码
-function textToMorse(text, separator = ' ') {
+function textToMorse(text) {
     const words = text.split(' ');
     return words.map(word => 
         word.toUpperCase()
@@ -35,7 +35,7 @@ function textToMorse(text, separator = ' ') {
             .map(char => morseCode[char] || '')
             .filter(code => code !== '')
             .join(' ')
-    ).filter(w => w).join(separator);
+    ).filter(w => w).join(' / ');
 }
 
 // 将摩斯电码转换为文本
@@ -86,16 +86,24 @@ function getMorseDictionary() {
 // 比较用户输入和正确答案（实时检测）
 function compareInput(userInput, correctAnswer) {
     const result = [];
-    const maxLen = Math.max(userInput.length, correctAnswer.length);
     
-    for (let i = 0; i < maxLen; i++) {
+    // 永远以正确答案的长度为准，显示正确答案的字符
+    for (let i = 0; i < correctAnswer.length; i++) {
         if (i >= userInput.length) {
+            // 用户还没输入到这里
             result.push({ char: correctAnswer[i], status: 'pending' });
-        } else if (i >= correctAnswer.length) {
-            result.push({ char: userInput[i], status: 'error' });
         } else if (userInput[i] === correctAnswer[i]) {
-            result.push({ char: userInput[i], status: 'correct' });
+            // 用户输入正确
+            result.push({ char: correctAnswer[i], status: 'correct' });
         } else {
+            // 用户输入错误，但显示正确答案
+            result.push({ char: correctAnswer[i], status: 'error' });
+        }
+    }
+    
+    // 如果用户输入超过了正确答案长度，额外的部分标记为错误
+    if (userInput.length > correctAnswer.length) {
+        for (let i = correctAnswer.length; i < userInput.length; i++) {
             result.push({ char: userInput[i], status: 'error' });
         }
     }

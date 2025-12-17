@@ -5,7 +5,7 @@ let appState = {
     checkMode: 'highlight',
     dotKeys: '.gfdsa',
     dashKeys: '-hjkl;',
-    wordSeparator: ' / ',  // 单词间隔符：' / ' 或 '   '
+    slashKeys: '/',  // 斜杠键映射
     dailyContent: '',
     newsUrl: '',
     newsTimestamp: '',
@@ -305,7 +305,7 @@ function confirmSettings() {
     appState.checkMode = document.getElementById('checkModeSelect').value;
     appState.dotKeys = document.getElementById('dotKeys').value.toLowerCase();
     appState.dashKeys = document.getElementById('dashKeys').value.toLowerCase();
-    appState.wordSeparator = document.getElementById('wordSeparatorSelect').value;
+    appState.slashKeys = document.getElementById('slashKeys').value.toLowerCase();
     
     // 准备内容
     let content = appState.dailyContent;
@@ -315,12 +315,12 @@ function confirmSettings() {
     
     // 根据模式设置正确答案
     if (appState.currentMode === 'letterToMorse') {
-        appState.correctAnswer = textToMorse(content, appState.wordSeparator);
+        appState.correctAnswer = textToMorse(content);
         document.getElementById('sourceText').innerHTML = content;
         document.getElementById('inputLabel').textContent = '输入摩斯电码：';
     } else {
         appState.correctAnswer = content.toUpperCase();
-        const morseContent = textToMorse(content, appState.wordSeparator);
+        const morseContent = textToMorse(content);
         document.getElementById('sourceText').textContent = morseContent;
         document.getElementById('inputLabel').textContent = '输入对应字母：';
     }
@@ -374,7 +374,7 @@ function handleMorseInput(e) {
     const key = e.key.toLowerCase();
     const inputArea = document.getElementById('userInput');
     
-    // 检查是否是点或划的映射键
+    // 检查是否是点、划或斜杠的映射键
     if (appState.dotKeys.includes(key)) {
         e.preventDefault();
         insertTextAtCursor(inputArea, '.');
@@ -389,12 +389,19 @@ function handleMorseInput(e) {
         if (appState.checkMode === 'realtime' || appState.checkMode === 'highlight') {
             showRealtimeFeedback();
         }
+    } else if (appState.slashKeys.includes(key)) {
+        e.preventDefault();
+        insertTextAtCursor(inputArea, '/');
+        appState.userAnswer = inputArea.value;
+        if (appState.checkMode === 'realtime' || appState.checkMode === 'highlight') {
+            showRealtimeFeedback();
+        }
     } else if (key === 'enter') {
         e.preventDefault();
         submitAnswer();
         return;
-    } else if (key === ' ' || key === '/') {
-        // 允许空格和斜杠正常输入（不做映射）
+    } else if (key === ' ') {
+        // 允许空格正常输入
         setTimeout(() => {
             appState.userAnswer = inputArea.value;
             if (appState.checkMode === 'realtime' || appState.checkMode === 'highlight') {
@@ -483,77 +490,33 @@ function highlightLettersForMorse() {
             : appState.dailyContent)
         : appState.correctAnswer;
     
-    // 根据当前的分隔符设置来分割摩斯码
-    // 注意：需要严格匹配分隔符
-    const separator = appState.wordSeparator;
+    // 将用户输入的摩斯码按空格分割
+    const userMorseCodes = appState.userAnswer.trim().split(' ').filter(code => code);
+    const correctMorseCodes = appState.correctAnswer.split(' ').filter(code => code);
     
-    // 创建一个正则表达式来分割，但保留分隔符信息
-    // 先按字符级分隔（单个空格），然后识别单词分隔符
-    let userTokens = [];
-    let correctTokens = [];
-    
-    if (separator === ' / ') {
-        // 分隔符是 " / "，先按此分割成单词，再按空格分割成字符
-        const userWords = appState.userAnswer.split(' / ');
-        const correctWords = appState.correctAnswer.split(' / ');
-        
-        for (let i = 0; i < Math.max(userWords.length, correctWords.length); i++) {
-            if (i > 0) userTokens.push('WORD_SEP');
-            if (i > 0) correctTokens.push('WORD_SEP');
-            
-            const userChars = (userWords[i] || '').split(' ').filter(c => c);
-            const correctChars = (correctWords[i] || '').split(' ').filter(c => c);
-            
-            userTokens.push(...userChars);
-            correctTokens.push(...correctChars);
-        }
-    } else {
-        // 分隔符是三个空格，需要严格识别空格数量
-        // 策略：将三个空格替换为特殊标记，然后按单空格分割
-        const userNormalized = appState.userAnswer.replace(/   /g, '###WORD_SEP###');
-        const correctNormalized = appState.correctAnswer.replace(/   /g, '###WORD_SEP###');
-        
-        userTokens = userNormalized.split(' ').map(t => t === '###WORD_SEP###' ? 'WORD_SEP' : t).filter(t => t);
-        correctTokens = correctNormalized.split(' ').map(t => t === '###WORD_SEP###' ? 'WORD_SEP' : t).filter(t => t);
-    }
-    
-    // 构建原文的token对应关系
-    let originalTokens = [];
-    const words = originalText.split(' ');
-    for (let i = 0; i < words.length; i++) {
-        if (i > 0) originalTokens.push('WORD_SEP');
-        for (let char of words[i]) {
-            const morse = morseCode[char.toUpperCase()];
-            if (morse) {
-                originalTokens.push({ char, morse });
-            }
-        }
-    }
-    
-    // 生成HTML
     let html = '';
-    let tokenIndex = 0;
-    
     for (let i = 0; i < originalText.length; i++) {
         const char = originalText[i];
         const charMorse = morseCode[char.toUpperCase()];
         
-        if (char === ' ') {
-            // 空格，对应单词分隔符
+        if (!charMorse) {
+            // 不在摩斯码表中的字符（如空格）
             html += char;
-            tokenIndex++; // 跳过 WORD_SEP token
             continue;
         }
         
-        if (!charMorse) {
-            html += char;
-            continue;
+        // 找到这是第几个有效字符
+        let charIndex = 0;
+        for (let j = 0; j < i; j++) {
+            if (morseCode[originalText[j].toUpperCase()]) {
+                charIndex++;
+            }
         }
         
         // 判断用户输入的对应摩斯码是否正确
         let className = '';
-        if (tokenIndex < userTokens.length && userTokens[tokenIndex] !== 'WORD_SEP') {
-            if (userTokens[tokenIndex] === correctTokens[tokenIndex]) {
+        if (charIndex < userMorseCodes.length) {
+            if (userMorseCodes[charIndex] === correctMorseCodes[charIndex]) {
                 className = 'highlight-correct';
             } else {
                 className = 'highlight-error';
@@ -561,7 +524,6 @@ function highlightLettersForMorse() {
         }
         
         html += `<span class="${className}">${escapeHtml(char)}</span>`;
-        tokenIndex++;
     }
     
     sourceTextArea.innerHTML = html;
@@ -578,8 +540,7 @@ function highlightMorseForLetters() {
     const morseContent = textToMorse(
         appState.difficulty === 'lettersOnly' 
             ? getLettersOnly(appState.dailyContent) 
-            : appState.dailyContent,
-        appState.wordSeparator
+            : appState.dailyContent
     );
     const morseArray = morseContent.split(' ');
     
@@ -619,8 +580,7 @@ function showAnswerFeedback() {
         sourceTextArea.textContent = textToMorse(
             appState.difficulty === 'lettersOnly' 
                 ? getLettersOnly(appState.dailyContent) 
-                : appState.dailyContent,
-            appState.wordSeparator
+                : appState.dailyContent
         );
     }
     
@@ -790,8 +750,7 @@ function clearInput() {
         sourceTextArea.textContent = textToMorse(
             appState.difficulty === 'lettersOnly' 
                 ? getLettersOnly(appState.dailyContent) 
-                : appState.dailyContent,
-            appState.wordSeparator
+                : appState.dailyContent
         );
     }
     
