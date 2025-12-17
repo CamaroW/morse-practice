@@ -55,6 +55,67 @@ header h1 {
     font-size: 1.3rem;
 }
 
+.news-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.news-header-row h3 {
+    margin: 0;
+}
+
+/* 切换开关样式 */
+.toggle-switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.toggle-switch input[type="checkbox"] {
+    display: none;
+}
+
+.toggle-slider {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    background: #ccc;
+    border-radius: 24px;
+    transition: background 0.3s;
+}
+
+.toggle-slider::before {
+    content: '';
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: white;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.3s;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+    background: #667eea;
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+    transform: translateX(20px);
+}
+
+.toggle-label {
+    font-size: 0.9rem;
+    color: #666;
+    font-weight: 500;
+}
+
 .news-title {
     font-size: 1.2rem;
     font-weight: 600;
@@ -115,6 +176,11 @@ header h1 {
 }
 
 .btn-prev-question:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-next-question:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
@@ -409,6 +475,12 @@ header h1 {
     margin-bottom: 30px;
     flex-wrap: wrap;
     gap: 15px;
+}
+
+.practice-nav-buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
 }
 
 .progress-info {

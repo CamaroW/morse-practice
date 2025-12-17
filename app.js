@@ -6,6 +6,7 @@ let appState = {
     dotKeys: '.gfdsa',
     dashKeys: '-hjkl;',
     slashKeys: '/',  // 斜杠键映射
+    showFullTitle: false,  // 是否显示完整标题
     dailyContent: '',
     newsUrl: '',
     newsTimestamp: '',
@@ -336,6 +337,11 @@ function confirmSettings() {
     const inputArea = document.getElementById('userInput');
     inputArea.value = '';
     inputArea.focus();
+    
+    // 清空实时反馈区域（防止上次的答案残留）
+    const feedbackArea = document.getElementById('realtimeFeedback');
+    feedbackArea.innerHTML = '';
+    feedbackArea.style.display = 'none';
     
     // 设置键盘事件监听
     setupInputListener();
@@ -685,19 +691,20 @@ function showResult(accuracy, comparison) {
     document.getElementById('resultContent').innerHTML = resultHTML;
 }
 
-// 尝试另一种模式或下一题
-function tryOtherMode() {
-    // 重置结果面板
-    document.getElementById('resultPanel').classList.add('hidden');
-    
-    // 不再询问，直接返回主菜单
-    backToMenu();
-}
-
 // 加载下一题
 async function loadNextQuestion() {
-    await loadDailyContent(true); // 强制加载新内容
+    // 检查是否已经是最后一题
+    if (appState.currentNewsIndex >= appState.availableNews.length - 1) {
+        return; // 最后一题，不执行
+    }
+    
+    appState.currentNewsIndex = appState.currentNewsIndex + 1;
+    const newsItem = appState.availableNews[appState.currentNewsIndex];
+    appState.dailyContent = newsItem.title;
+    appState.newsUrl = newsItem.url;
+    appState.newsTimestamp = newsItem.timestamp;
     appState.completedModes = []; // 重置完成状态
+    
     updateMainMenuNews(); // 更新主菜单显示
     updateNavigationButtons(); // 更新导航按钮状态
 }
@@ -720,6 +727,9 @@ async function loadPreviousQuestion() {
 // 更新导航按钮状态
 function updateNavigationButtons() {
     const btnPrev = document.getElementById('btnPrevQuestion');
+    const btnNext = document.querySelector('.btn-next-question');
+    
+    // 上一题按钮
     if (btnPrev) {
         if (appState.currentNewsIndex <= 0) {
             btnPrev.disabled = true;
@@ -729,6 +739,19 @@ function updateNavigationButtons() {
             btnPrev.disabled = false;
             btnPrev.style.opacity = '1';
             btnPrev.style.cursor = 'pointer';
+        }
+    }
+    
+    // 下一题按钮
+    if (btnNext) {
+        if (appState.currentNewsIndex >= appState.availableNews.length - 1) {
+            btnNext.disabled = true;
+            btnNext.style.opacity = '0.5';
+            btnNext.style.cursor = 'not-allowed';
+        } else {
+            btnNext.disabled = false;
+            btnNext.style.opacity = '1';
+            btnNext.style.cursor = 'pointer';
         }
     }
 }
@@ -778,6 +801,22 @@ function backToMenu() {
     
     // 刷新统计信息
     loadPracticeStats();
+}
+
+// 返回设置面板
+function backToSettings() {
+    // 隐藏练习区域
+    document.getElementById('practiceArea').classList.add('hidden');
+    
+    // 显示设置面板
+    document.getElementById('settingsPanel').classList.remove('hidden');
+    
+    // 重置用户输入
+    appState.userAnswer = '';
+    const inputArea = document.getElementById('userInput');
+    if (inputArea) {
+        inputArea.value = '';
+    }
 }
 
 // 显示新闻信息（链接和时间戳）
@@ -971,6 +1010,13 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
+// 切换显示全文
+function toggleFullTitle() {
+    const checkbox = document.getElementById('toggleFullTitle');
+    appState.showFullTitle = checkbox.checked;
+    updateMainMenuNews();
+}
+
 // 更新主菜单的新闻显示
 function updateMainMenuNews() {
     const titleEl = document.getElementById('newsTitle');
@@ -979,7 +1025,15 @@ function updateMainMenuNews() {
     
     if (titleEl && appState.dailyContent) {
         const newsNumber = appState.currentNewsIndex + 1;
-        titleEl.textContent = `#${newsNumber} ${appState.dailyContent}`;
+        let displayTitle = appState.dailyContent;
+        
+        // 如果不显示全文，只显示第一个单词
+        if (!appState.showFullTitle) {
+            const firstWord = appState.dailyContent.split(' ')[0];
+            displayTitle = firstWord + '...';
+        }
+        
+        titleEl.textContent = `#${newsNumber} ${displayTitle}`;
     }
     
     if (timestampEl && appState.newsTimestamp) {
